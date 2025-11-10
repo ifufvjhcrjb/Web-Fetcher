@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Web Fetcher</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #eee;
+      text-align: center;
+      padding: 20px;
+    }
+    input {
+      width: 60%;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+    }
+    button {
+      padding: 10px 15px;
+      margin-left: 5px;
+      border: none;
+      background: #28a745;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    pre {
+      text-align: left;
+      background: #222;
+      padding: 15px;
+      border-radius: 10px;
+      overflow-x: auto;
+      max-height: 60vh;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    /* Spinner (jam berputar) */
+    .spinner {
+      border: 5px solid #444;
+      border-top: 5px solid #28a745;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      margin: 20px auto;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    #timer {
+      font-size: 18px;
+      margin-top: 10px;
+    }
+    #elapsed {
+      margin-top: 10px;
+      font-size: 16px;
+      color: #0f0;
+    }
+    #copyBtn {
+      margin-top: 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌐 Web Fetcher</h1>
+  <input id="urlInput" type="text" placeholder="Masukkan URL (https://...)" />
+  <button onclick="fetchURL()">Ambil</button>
+
+  <div id="loading" style="display:none;">
+    <div class="spinner"></div>
+    <div id="timer">⏳ 0.000 detik...</div>
+    <p>Sedang mengambil data...</p>
+  </div>
+
+  <pre id="result">Hasil akan tampil di sini...</pre>
+  <button id="copyBtn" onclick="copyCode()">📋 Salin Kode</button>
+  <div id="elapsed"></div>
+
+<script>
+  let interval;
+  let startTime;
+  
+  function updateTimer() {
+    const now = performance.now();
+    const elapsed = (now - startTime) / 1000;
+    document.getElementById("timer").textContent = `⏳ ${elapsed.toFixed(3)} detik...`;
+  }
+  
+  async function fetchURL() {
+    const url = document.getElementById("urlInput").value.trim();
+    const result = document.getElementById("result");
+    const loading = document.getElementById("loading");
+    const copyBtn = document.getElementById("copyBtn");
+    const elapsedEl = document.getElementById("elapsed");
+    
+    if (!url.startsWith("http")) {
+      result.textContent = "❌ URL harus diawali http:// atau https://";
+      return;
+    }
+    
+    // reset tampilan
+    result.textContent = "";
+    elapsedEl.textContent = "";
+    copyBtn.style.display = "none";
+    
+    loading.style.display = "block";
+    startTime = performance.now();
+    interval = setInterval(updateTimer, 16);
+    
+    try {
+      // ✅ gunakan API mirror terbaru agar lebih stabil
+      const apiURL = "https://api.allorigins.hexlet.app/get?url=" + encodeURIComponent(url);
+      const res = await fetch(apiURL);
+      if (!res.ok) throw new Error("Gagal menghubungi server proxy!");
+      
+      const data = await res.json();
+      
+      if (!data || !data.contents) {
+        result.textContent = "⚠️ Tidak ada data yang bisa diambil (mungkin situs memblokir fetch).";
+      } else {
+        result.textContent = data.contents;
+      }
+    } catch (e) {
+      result.textContent = "❌ Error: " + e.message;
+    } finally {
+      clearInterval(interval);
+      loading.style.display = "none";
+      copyBtn.style.display = "inline-block";
+      
+      const totalTime = (performance.now() - startTime) / 1000;
+      elapsedEl.textContent = `✅ Fetch selesai dalam ${totalTime.toFixed(3)} detik.`;
+    }
+  }
+  
+  function copyCode() {
+    const text = document.getElementById("result").textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("✅ Kode berhasil disalin!");
+    });
+  }
+  
+  document.getElementById("urlInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") fetchURL();
+  });
+</script>
+</body>
+</html>
